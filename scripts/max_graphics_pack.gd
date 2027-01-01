@@ -93,19 +93,60 @@ func _build_dense_forest() -> void:
     add_child(forest)
 
 func _build_layered_clouds() -> void:
-    var cloud_mat := StandardMaterial3D.new()
-    cloud_mat.albedo_color = Color(0.88, 0.94, 1.0)
-    cloud_mat.roughness = 1.0
-    for i in range(18):
-        var center := Vector3(randf_range(-250.0, 250.0), randf_range(112.0, 176.0), -i * 118.0 - 45.0)
-        for j in range(6):
+    var cloud_shader := Shader.new()
+    cloud_shader.code = """
+shader_type spatial;
+render_mode blend_mix, depth_prepass_alpha, cull_disabled, unshaded;
+uniform float cloud_opacity = 0.78;
+uniform float cloud_scale = 3.2;
+float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+float noise2(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+               mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 5; i++) {
+        v += noise2(p) * a;
+        p = p * 2.03 + vec2(13.7, 7.1);
+        a *= 0.5;
+    }
+    return v;
+}
+void fragment() {
+    vec2 p = (UV - vec2(0.5)) * cloud_scale;
+    float edge = smoothstep(0.02, 0.28, 1.0 - length((UV - vec2(0.5)) * vec2(1.0, 1.22)));
+    float n = fbm(p * 3.0 + vec2(TIME * 0.012, TIME * 0.004));
+    float billow = smoothstep(0.28, 0.76, n + edge * 0.28);
+    float density = billow * edge;
+    float silver = smoothstep(0.42, 0.9, n + UV.y * 0.18);
+    ALBEDO = mix(vec3(0.48, 0.61, 0.72), vec3(0.97, 0.99, 1.0), silver);
+    ALPHA = density * cloud_opacity;
+    ROUGHNESS = 1.0;
+}
+"""
+    var cloud_material := ShaderMaterial.new()
+    cloud_material.shader = cloud_shader
+    for i in range(22):
+        var center := Vector3(randf_range(-250.0, 250.0), randf_range(112.0, 180.0), -i * 102.0 - 45.0)
+        for j in range(7):
             var puff := MeshInstance3D.new()
             var sphere := SphereMesh.new()
-            sphere.radial_segments = 12
-            sphere.rings = 7
-            sphere.radius = randf_range(7.0, 15.0)
+            sphere.radial_segments = 20
+            sphere.rings = 12
+            sphere.radius = randf_range(8.0, 17.0)
             puff.mesh = sphere
-            puff.scale = Vector3(randf_range(1.1, 2.0), randf_range(0.42, 0.72), randf_range(0.8, 1.35))
-            puff.position = center + Vector3(randf_range(-17.0, 17.0), randf_range(-3.0, 4.0), randf_range(-12.0, 12.0))
-            puff.material_override = cloud_mat
+            var layer := 1.0 + float(j % 3) * 0.13
+            puff.scale = Vector3(randf_range(1.35, 2.25) * layer, randf_range(0.48, 0.82), randf_range(0.9, 1.55))
+            puff.position = center + Vector3(randf_range(-21.0, 21.0), randf_range(-5.0, 6.0), randf_range(-16.0, 16.0))
+            puff.material_override = cloud_material
+            puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
             add_child(puff)
