@@ -1,25 +1,29 @@
 # SKYBOND INFINITE MAX Graphics Pack
 
-Optional scenery is activated by selecting **MAX** in the in-game Graphics menu.
+The MAX preset adds optional high-detail scenery. Its procedural source assets are part of the project, while the large HDRI file downloads only when MAX is selected for the first time.
 
-## Included in source
-- Additional high-detail procedural mountain ridge meshes on both river banks.
+## Included
+- Procedural high-detail mountain ridges on both river banks.
 - 720 instanced forest trees.
-- Animated, layered cloud puffs with a soft density/noise shader for a volumetric appearance.
-- Optional HDRI panorama loading hook. The game checks for the EXR file below and uses the procedural sky as a fallback when it is absent.
+- Animated layered cloud clusters with five-octave noise density shading and soft cloud edges.
+- Procedural terrain strata shading.
+- 4K EXR environment panorama, cached locally after download and used for sky background and ambient lighting.
 
-## Add the HDRI EXR
-The selected sky is **Rocky Ridge (Pure Sky)** from Poly Haven, a CC0 asset:
-https://polyhaven.com/a/rocky_ridge_puresky
+## HDRI source and license
+**Rocky Ridge (Pure Sky)** by Greg Zaal and Jarod Guest, from Poly Haven. CC0 license.
+Asset page: https://polyhaven.com/a/rocky_ridge_puresky
 
-Download the **4K EXR** version and place it in this folder with this exact filename:
+The game requests the 4K EXR from Poly Haven when the player selects MAX for the first time. Approximate download size: 73.88 MB. The file is cached at:
 
-`rocky_ridge_puresky_4k.exr`
+`user://max_graphics/rocky_ridge_puresky_4k.exr`
 
-Then it will be loaded automatically by the MAX preset. The Poly Haven asset page lists the 4K EXR at approximately 73.88 MB. This binary HDRI is not committed in this source update, so the procedural sky remains the fallback until the file is added.
+If the download is unavailable, the game keeps the procedural sky and can retry when MAX is selected again.
 
 ## Renderer note
-The project uses Godot GL Compatibility for Android. Native volumetric fog is not supported by that renderer, so this pack uses layered transparent cloud geometry with animated density shading instead. It is a volumetric-style cloud treatment, not true ray-marched volumetrics.
+The project uses Godot 4.4 GL Compatibility for Android. Native volumetric fog is not supported by this renderer. The cloud treatment is layered transparent 3D geometry with animated density shading, not ray-marched true volumetrics.
+
+## Device note
+The 4K panorama is intended for capable devices. The existing Smooth/Medium/High/Ultra presets keep using the procedural sky and do not request the EXR.
 
 ## Validation
-Source integration is committed. Android export and on-device visual/performance tests are still pending.
+Source integration is committed. Android export and on-device visual/performance QA are still pending. Do not treat a generated preview as an in-game screenshot until an actual build has rendered it.
