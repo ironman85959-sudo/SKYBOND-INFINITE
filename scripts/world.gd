@@ -121,7 +121,7 @@ func _on_hdri_download_completed(result: int, response_code: int, _headers: Pack
     hdri_download_started = false
     if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.is_empty():
         return
-    var directory_error := DirAccess.make_dir_recursive_absolute("user://max_graphics")
+    var directory_error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://max_graphics"))
     if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
         return
     var file := FileAccess.open("user://max_graphics/rocky_ridge_puresky_4k.exr", FileAccess.WRITE)
