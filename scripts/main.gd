@@ -183,6 +183,8 @@ func _set_graphics(level: int) -> void:
 func _apply_graphics() -> void:
     var viewport := get_viewport()
     viewport.msaa_3d = Viewport.MSAA_DISABLED if graphics_mode < 2 else (Viewport.MSAA_2X if graphics_mode < 4 else Viewport.MSAA_4X)
+    viewport.scaling_3d_scale = [0.70, 0.82, 0.95, 1.0, 1.15][graphics_mode]
+    viewport.use_taa = graphics_mode >= 3
     var world := get_node_or_null("ProceduralWorld")
     if world and world.has_method("set_graphics_quality"):
         world.set_graphics_quality(graphics_mode)
