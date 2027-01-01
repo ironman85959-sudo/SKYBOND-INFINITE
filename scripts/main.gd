@@ -77,6 +77,7 @@ func _on_checkpoint_entered(body: Node3D, index: int) -> void:
 
 func _build_hud() -> void:
     hud = CanvasLayer.new()
+    hud.process_mode = Node.PROCESS_MODE_ALWAYS
     add_child(hud)
     var top := PanelContainer.new()
     top.position = Vector2(14, 12)
@@ -101,7 +102,8 @@ func _build_hud() -> void:
     _add_action_button("GRAPHICS", Vector2(-132, 124), Vector2(112, 48), _cycle_graphics)
 
 func _add_touch_button(caption: String, offset: Vector2, action: String, button_size: Vector2) -> void:
-    InputMap.add_action(action)
+    if not InputMap.has_action(action):
+        InputMap.add_action(action)
     var button := Button.new()
     button.text = caption
     button.custom_minimum_size = button_size
