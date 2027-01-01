@@ -51,6 +51,12 @@ func _read_controls() -> void:
     yaw_input = roll_input * 0.42
 
 func _build_aircraft_visual() -> void:
+    var collision := CollisionShape3D.new()
+    var hitbox := SphereShape3D.new()
+    hitbox.radius = 3.5
+    collision.shape = hitbox
+    add_child(collision)
+
     var body_mesh := MeshInstance3D.new()
     var body := CapsuleMesh.new()
     body.radius = 0.72
