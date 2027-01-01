@@ -1,18 +1,25 @@
 # SKYBOND INFINITE MAX Graphics Pack
 
-This optional pack is activated by selecting MAX in the in-game Graphics menu.
+Optional scenery is activated by selecting **MAX** in the in-game Graphics menu.
 
-## Included
-- Additional high-detail procedural mountain ridge meshes (two banks).
+## Included in source
+- Additional high-detail procedural mountain ridge meshes on both river banks.
 - 720 instanced forest trees.
-- 18 layered cloud groups with six mesh puffs each.
-- Procedural mountain strata and surface grain shading.
+- Animated, layered cloud puffs with a soft density/noise shader for a volumetric appearance.
+- Optional HDRI panorama loading hook. The game checks for the EXR file below and uses the procedural sky as a fallback when it is absent.
 
-## Download size
-This first version is generated from GDScript at runtime, so it adds only a small amount of source code to the project. It is NOT a 500-700 MB texture archive. High-resolution external texture bundles can be added later after asset production and Android memory testing.
+## Add the HDRI EXR
+The selected sky is **Rocky Ridge (Pure Sky)** from Poly Haven, a CC0 asset:
+https://polyhaven.com/a/rocky_ridge_puresky
 
-## Compatibility
-Godot 4.4, GL Compatibility renderer. MAX is intended for capable devices. Lower presets do not instantiate this pack.
+Download the **4K EXR** version and place it in this folder with this exact filename:
+
+`rocky_ridge_puresky_2k.exr`
+
+Then it will be loaded automatically by the MAX preset. (The filename is retained for the current loader path; the 4K file can use the same name.) The Poly Haven asset page lists the 4K EXR at approximately 73.88 MB. This binary HDRI is not committed in this source update, so the procedural sky remains the fallback until the file is added.
+
+## Renderer note
+The project uses Godot GL Compatibility for Android. Native volumetric fog is not supported by that renderer, so this pack uses layered transparent cloud geometry with animated density shading instead. It is a volumetric-style cloud treatment, not true ray-marched volumetrics.
 
 ## Validation
-Source integration is committed. A successful Android export and on-device performance test have not yet been confirmed.
+Source integration is committed. Android export and on-device visual/performance tests are still pending.
