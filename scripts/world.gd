@@ -14,6 +14,7 @@ var world_environment: Environment
 var world_sky: Sky
 var hdri_request: HTTPRequest
 var hdri_download_started := false
+var sun_light: DirectionalLight3D
 
 func _ready() -> void:
     _build_lighting()
@@ -28,6 +29,9 @@ func _ready() -> void:
 func set_graphics_quality(level: int) -> void:
     quality = clampi(level, 0, 4)
     var shadow_enabled := quality >= 2
+    if sun_light:
+        sun_light.shadow_enabled = quality >= 3
+        sun_light.directional_shadow_max_distance = [45.0, 70.0, 110.0, 160.0, 220.0][quality]
     for node in terrain_nodes:
         node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow_enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     for node in cloud_nodes:
@@ -51,11 +55,11 @@ func set_graphics_quality(level: int) -> void:
     _apply_max_hdri()
 
 func _build_lighting() -> void:
-    var sun := DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-48, -28, 0)
-    sun.light_energy = 1.25
-    sun.shadow_enabled = true
-    add_child(sun)
+    sun_light = DirectionalLight3D.new()
+    sun_light.rotation_degrees = Vector3(-48, -28, 0)
+    sun_light.light_energy = 1.25
+    sun_light.shadow_enabled = true
+    add_child(sun_light)
     var env := WorldEnvironment.new()
     var environment := Environment.new()
     world_environment = environment
@@ -132,7 +136,7 @@ func _on_hdri_download_completed(result: int, response_code: int, _headers: Pack
 
 func _load_hdri_bytes(bytes: PackedByteArray) -> void:
     var image := Image.new()
-    var error := image.load_exr_from_buffer(bytes)
+    var error: Error = image.load_exr_from_buffer(bytes)
     if error != OK:
         return
     var panorama := PanoramaSkyMaterial.new()
