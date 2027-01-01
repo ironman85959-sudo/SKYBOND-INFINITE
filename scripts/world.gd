@@ -1,5 +1,7 @@
 extends Node3D
 
+const MaxGraphicsPack = preload("res://scripts/max_graphics_pack.gd")
+
 const TERRAIN_LENGTH := 2200.0
 var quality := 1
 var river_material: ShaderMaterial
@@ -7,6 +9,7 @@ var terrain_nodes: Array[GeometryInstance3D] = []
 var tree_multimesh: MultiMeshInstance3D
 var rock_multimesh: MultiMeshInstance3D
 var cloud_nodes: Array[GeometryInstance3D] = []
+var max_pack: Node3D
 
 func _ready() -> void:
     _build_lighting()
@@ -35,6 +38,12 @@ func set_graphics_quality(level: int) -> void:
         rock_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality >= 3 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     if river_material:
         river_material.set_shader_parameter("detail_strength", [0.18, 0.32, 0.48, 0.72, 0.9][quality])
+    if quality == 4 and max_pack == null:
+        max_pack = MaxGraphicsPack.new()
+        max_pack.name = "OptionalMaxGraphicsPack"
+        add_child(max_pack)
+    if max_pack:
+        max_pack.visible = quality == 4
 
 func _build_lighting() -> void:
     var sun := DirectionalLight3D.new()
