@@ -84,7 +84,7 @@ func _build_lighting() -> void:
 func _apply_max_hdri() -> void:
     if world_sky == null:
         return
-    var hdri_path := "res://assets/max_graphics_pack/rocky_ridge_puresky_2k.exr"
+    var hdri_path := "res://assets/max_graphics_pack/rocky_ridge_puresky_4k.exr"
     if quality == 4 and ResourceLoader.exists(hdri_path):
         var panorama := PanoramaSkyMaterial.new()
         panorama.panorama = load(hdri_path)
