@@ -16,6 +16,7 @@ var camera: Camera3D
 var cockpit_camera: Camera3D
 var cockpit_view := false
 var bank_angle := 0.0
+var flight_velocity := Vector3.ZERO
 
 func _ready() -> void:
     _build_aircraft_visual()
@@ -31,24 +32,33 @@ func _physics_process(delta: float) -> void:
     if Input.is_action_pressed("brake"):
         target_speed = 24.0
     throttle = move_toward(throttle, target_speed, acceleration * delta)
-    bank_angle = lerpf(bank_angle, -roll_input * 0.72, delta * 2.8)
+    bank_angle = lerpf(bank_angle, -roll_input * 0.72, 1.0 - exp(-3.4 * delta))
     rotate_object_local(Vector3.RIGHT, pitch_input * pitch_rate * delta)
     rotate_object_local(Vector3.FORWARD, -roll_input * roll_rate * delta)
     rotate_y(yaw_input * yaw_rate * delta)
     var forward := -global_transform.basis.z.normalized()
     var lift := maxf(throttle - 18.0, 0.0) * lift_strength
     var desired_velocity := forward * throttle + Vector3.UP * (lift - 4.0 + pitch_input * 10.0)
-    velocity = velocity.lerp(desired_velocity, clampf(delta * 1.8, 0.0, 1.0))
+    var response := 1.0 - exp(-2.8 * delta)
+    flight_velocity = flight_velocity.lerp(desired_velocity, response)
+    velocity = flight_velocity
     if global_position.y < 8.0:
         velocity.y = maxf(velocity.y, 2.0)
     move_and_slide()
+    flight_velocity = velocity
     if camera:
-        camera.position = camera.position.lerp(Vector3(0, 4.2, 15.0), delta * 2.0)
+        camera.position = camera.position.lerp(Vector3(0, 4.2, 15.0), 1.0 - exp(-2.0 * delta))
 
 func _read_controls() -> void:
     pitch_input = Input.get_axis("pitch_down", "pitch_up")
     roll_input = Input.get_axis("roll_left", "roll_right")
     yaw_input = roll_input * 0.42
+
+func _add_mesh(mesh: Mesh, material: Material) -> void:
+    var instance := MeshInstance3D.new()
+    instance.mesh = mesh
+    instance.material_override = material
+    add_child(instance)
 
 func _pbr(color: Color, metal: float, rough: float, coat: float = 0.0) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
@@ -69,17 +79,14 @@ func _build_aircraft_visual() -> void:
     collision.shape = hitbox
     collision.rotation_degrees.x = 90
     add_child(collision)
-
     var airframe := _pbr(Color(0.68, 0.78, 0.84), 0.72, 0.24, 0.72)
     var dark_metal := _pbr(Color(0.075, 0.105, 0.13), 0.82, 0.3, 0.25)
     var canopy_mat := _pbr(Color(0.035, 0.19, 0.28), 0.58, 0.12, 1.0)
     var accent := _pbr(Color(0.88, 0.31, 0.075), 0.38, 0.3, 0.35)
-
     _add_mesh(_make_fuselage(), airframe)
     _add_wing(Vector3.ZERO, 15.5, 4.1, airframe)
     _add_wing(Vector3(0, 0.18, 3.65), 5.1, 1.85, airframe)
     _add_mesh(_make_fin(), airframe)
-
     var canopy := MeshInstance3D.new()
     var canopy_mesh := SphereMesh.new()
     canopy_mesh.radius = 1.0
@@ -91,12 +98,10 @@ func _build_aircraft_visual() -> void:
     canopy.position = Vector3(0, 0.77, -1.35)
     canopy.material_override = canopy_mat
     add_child(canopy)
-
     for side in [-1.0, 1.0]:
         _add_engine(side, dark_metal, accent)
         _add_control_surface(side, airframe)
         _add_detail_line(side, accent)
-
     _add_nose_cone(dark_metal)
     _add_tail_detail(dark_metal)
 
