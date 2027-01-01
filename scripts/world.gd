@@ -10,6 +10,8 @@ var tree_multimesh: MultiMeshInstance3D
 var rock_multimesh: MultiMeshInstance3D
 var cloud_nodes: Array[GeometryInstance3D] = []
 var max_pack: Node3D
+var world_environment: Environment
+var world_sky: Sky
 
 func _ready() -> void:
     _build_lighting()
@@ -44,6 +46,7 @@ func set_graphics_quality(level: int) -> void:
         add_child(max_pack)
     if max_pack:
         max_pack.visible = quality == 4
+    _apply_max_hdri()
 
 func _build_lighting() -> void:
     var sun := DirectionalLight3D.new()
@@ -53,8 +56,10 @@ func _build_lighting() -> void:
     add_child(sun)
     var env := WorldEnvironment.new()
     var environment := Environment.new()
+    world_environment = environment
     environment.background_mode = Environment.BG_SKY
     var sky := Sky.new()
+    world_sky = sky
     var sky_mat := ProceduralSkyMaterial.new()
     sky_mat.sky_top_color = Color(0.055, 0.19, 0.39)
     sky_mat.sky_horizon_color = Color(0.72, 0.84, 0.95)
@@ -75,6 +80,27 @@ func _build_lighting() -> void:
     environment.adjustment_saturation = 1.18
     env.environment = environment
     add_child(env)
+
+func _apply_max_hdri() -> void:
+    if world_sky == null:
+        return
+    var hdri_path := "res://assets/max_graphics_pack/rocky_ridge_puresky_2k.exr"
+    if quality == 4 and ResourceLoader.exists(hdri_path):
+        var panorama := PanoramaSkyMaterial.new()
+        panorama.panorama = load(hdri_path)
+        world_sky.sky_material = panorama
+        world_sky.process_mode = Sky.PROCESS_MODE_REALTIME
+        if world_environment:
+            world_environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+            world_environment.ambient_light_energy = 1.0
+    else:
+        var fallback := ProceduralSkyMaterial.new()
+        fallback.sky_top_color = Color(0.055, 0.19, 0.39)
+        fallback.sky_horizon_color = Color(0.72, 0.84, 0.95)
+        fallback.ground_bottom_color = Color(0.10, 0.15, 0.12)
+        fallback.ground_horizon_color = Color(0.48, 0.57, 0.61)
+        world_sky.sky_material = fallback
+        world_sky.process_mode = Sky.PROCESS_MODE_QUALITY
 
 func _build_river() -> void:
     var river := MeshInstance3D.new()
