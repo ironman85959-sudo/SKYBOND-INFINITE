@@ -5,6 +5,7 @@ var quality := 1
 var river_material: ShaderMaterial
 var terrain_nodes: Array[GeometryInstance3D] = []
 var tree_multimesh: MultiMeshInstance3D
+var rock_multimesh: MultiMeshInstance3D
 var cloud_nodes: Array[GeometryInstance3D] = []
 
 func _ready() -> void:
@@ -12,6 +13,7 @@ func _ready() -> void:
     _build_river()
     _build_terrain_banks()
     _build_tree_belts()
+    _build_rock_fields()
     _build_clouds()
     _build_village()
     set_graphics_quality(quality)
@@ -27,6 +29,10 @@ func set_graphics_quality(level: int) -> void:
         var counts := [90, 150, 220, 300, 360]
         tree_multimesh.multimesh.visible_instance_count = counts[quality]
         tree_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality >= 3 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    if rock_multimesh:
+        var rock_counts := [70, 130, 220, 320, 420]
+        rock_multimesh.multimesh.visible_instance_count = rock_counts[quality]
+        rock_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if quality >= 3 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     if river_material:
         river_material.set_shader_parameter("detail_strength", [0.18, 0.32, 0.48, 0.72, 0.9][quality])
 
@@ -50,6 +56,14 @@ func _build_lighting() -> void:
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
     environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
     environment.ambient_light_energy = 0.8
+    environment.fog_enabled = true
+    environment.fog_light_color = Color(0.48, 0.66, 0.79)
+    environment.fog_density = 0.0018
+    environment.fog_sky_affect = 0.72
+    environment.adjustment_enabled = true
+    environment.adjustment_brightness = 1.04
+    environment.adjustment_contrast = 1.12
+    environment.adjustment_saturation = 1.18
     env.environment = environment
     add_child(env)
 
@@ -157,6 +171,32 @@ func _build_tree_belts() -> void:
     tree_multimesh.multimesh = multi
     tree_multimesh.material_override = mat
     add_child(tree_multimesh)
+
+func _build_rock_fields() -> void:
+    # Procedural low-poly rock asset, instanced hundreds of times to keep draw calls low.
+    var rock_mesh := SphereMesh.new()
+    rock_mesh.radius = 1.0
+    rock_mesh.height = 2.0
+    rock_mesh.radial_segments = 8
+    rock_mesh.rings = 4
+    var rock_mat := StandardMaterial3D.new()
+    rock_mat.albedo_color = Color(0.24, 0.28, 0.29)
+    rock_mat.roughness = 1.0
+    var multi := MultiMesh.new()
+    multi.transform_format = MultiMesh.TRANSFORM_3D
+    multi.mesh = rock_mesh
+    multi.instance_count = 420
+    for i in range(420):
+        var side := -1.0 if i % 2 == 0 else 1.0
+        var x := randf_range(44.0, 138.0)
+        var z := -randf_range(20.0, TERRAIN_LENGTH - 20.0)
+        var scale := Vector3(randf_range(1.5, 5.0), randf_range(1.0, 4.0), randf_range(1.5, 5.0))
+        var basis := Basis().rotated(Vector3.UP, randf_range(0.0, TAU)).scaled(scale)
+        multi.set_instance_transform(i, Transform3D(basis, Vector3(side * x, -1.0, z)))
+    rock_multimesh = MultiMeshInstance3D.new()
+    rock_multimesh.multimesh = multi
+    rock_multimesh.material_override = rock_mat
+    add_child(rock_multimesh)
 
 func _build_clouds() -> void:
     for i in range(32):
