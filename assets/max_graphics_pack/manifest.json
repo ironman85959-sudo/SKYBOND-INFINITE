@@ -1,0 +1,14 @@
+{
+  "name": "SKYBOND INFINITE MAX Graphics Pack",
+  "version": "0.1.0",
+  "engine": "Godot 4.4",
+  "activation": "Graphics > MAX",
+  "content": [
+    "High-detail procedural mountain ridge meshes",
+    "720 additional instanced forest trees",
+    "Layered cloud clusters",
+    "Procedural terrain strata shading"
+  ],
+  "delivery": "Runtime-generated optional content; no external texture archive in this first pack.",
+  "status": "Integrated source pack; Android build and visual QA pending."
+}
