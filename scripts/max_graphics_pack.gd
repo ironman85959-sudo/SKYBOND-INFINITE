@@ -123,7 +123,7 @@ float fbm(vec2 p) {
 }
 void fragment() {
     vec2 p = (UV - vec2(0.5)) * cloud_scale;
-    float edge = smoothstep(0.02, 0.28, 1.0 - length((UV - vec2(0.5)) * vec2(1.0, 1.22)));
+    float edge = 1.0 - smoothstep(0.32, 0.52, length((UV - vec2(0.5)) * vec2(1.0, 1.22)));
     float n = fbm(p * 3.0 + vec2(TIME * 0.012, TIME * 0.004));
     float billow = smoothstep(0.28, 0.76, n + edge * 0.28);
     float density = billow * edge;
