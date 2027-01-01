@@ -11,16 +11,13 @@ func _capture_max_scene() -> void:
         return
     var game := packed.instantiate()
     root.add_child(game)
-    for i in range(12):
+    for i in range(24):
         await process_frame
     game.call("_set_graphics", 4)
-    var world := game.get_node_or_null("ProceduralWorld")
-    if world:
-        for i in range(900):
-            await process_frame
-            if not world.get("hdri_download_started"):
-                break
-    for i in range(24):
+    # Capture the MAX preset using its procedural fallback immediately.
+    # The optional 4K HDRI downloads in the actual game and is not required
+    # to finish before a CI screenshot can be produced.
+    for i in range(45):
         await process_frame
     var frame := root.get_texture().get_image()
     var error := frame.save_png("build/SKYBOND-MAX-preview.png")
@@ -28,5 +25,5 @@ func _capture_max_scene() -> void:
         push_error("Screenshot save failed: %s" % error_string(error))
         quit(1)
         return
-    print("Saved actual MAX scene render to build/SKYBOND-MAX-preview.png")
+    print("Saved MAX preset scene render to build/SKYBOND-MAX-preview.png")
     quit()
