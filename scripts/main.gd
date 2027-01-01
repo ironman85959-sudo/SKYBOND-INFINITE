@@ -2,6 +2,7 @@ extends Node3D
 
 const AircraftScript = preload("res://scripts/aircraft.gd")
 const WorldScript = preload("res://scripts/world.gd")
+const QUALITY_NAMES := ["SMOOTH", "MEDIUM", "HIGH", "ULTRA", "MAX"]
 
 var aircraft: CharacterBody3D
 var hud: CanvasLayer
@@ -15,12 +16,13 @@ var checkpoints: Array[Area3D] = []
 var graphics_mode := 1
 
 func _ready() -> void:
+    _load_settings()
     _build_environment()
     _build_aircraft()
     _build_checkpoints()
     _build_hud()
-    _show_message("FLY THROUGH THE GATES")
     _apply_graphics()
+    _show_message("FLY THROUGH THE GATES")
 
 func _build_environment() -> void:
     var world := Node3D.new()
@@ -99,7 +101,32 @@ func _build_hud() -> void:
     _add_touch_button("BRAKE", Vector2(-142, -12), "brake", Vector2(124, 58))
     _add_action_button("PAUSE", Vector2(-132, 12), Vector2(112, 48), _toggle_pause)
     _add_action_button("CAMERA", Vector2(-132, 68), Vector2(112, 48), _toggle_camera)
-    _add_action_button("GRAPHICS", Vector2(-132, 124), Vector2(112, 48), _cycle_graphics)
+    _add_action_button("GRAPHICS", Vector2(-132, 124), Vector2(112, 48), _toggle_graphics_menu)
+    _build_graphics_panel()
+
+func _build_graphics_panel() -> void:
+    menu_panel = PanelContainer.new()
+    menu_panel.anchor_left = 1.0
+    menu_panel.anchor_right = 1.0
+    menu_panel.position = Vector2(-238, 12)
+    menu_panel.custom_minimum_size = Vector2(220, 0)
+    menu_panel.visible = false
+    hud.add_child(menu_panel)
+    var column := VBoxContainer.new()
+    menu_panel.add_child(column)
+    var heading := Label.new()
+    heading.text = "GRAPHICS QUALITY"
+    heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    column.add_child(heading)
+    for i in range(QUALITY_NAMES.size()):
+        var option := Button.new()
+        option.text = QUALITY_NAMES[i]
+        option.pressed.connect(_set_graphics.bind(i))
+        column.add_child(option)
+    var close := Button.new()
+    close.text = "CLOSE"
+    close.pressed.connect(func(): menu_panel.visible = false)
+    column.add_child(close)
 
 func _add_touch_button(caption: String, offset: Vector2, action: String, button_size: Vector2) -> void:
     if not InputMap.has_action(action):
@@ -143,17 +170,32 @@ func _toggle_camera() -> void:
     if aircraft and aircraft.has_method("toggle_camera"):
         aircraft.toggle_camera()
 
-func _cycle_graphics() -> void:
-    graphics_mode = (graphics_mode + 1) % 4
+func _toggle_graphics_menu() -> void:
+    menu_panel.visible = not menu_panel.visible
+
+func _set_graphics(level: int) -> void:
+    graphics_mode = clampi(level, 0, QUALITY_NAMES.size() - 1)
     _apply_graphics()
-    _show_message(["SMOOTH", "MEDIUM", "HIGH", "ULTRA"][graphics_mode])
+    _save_settings()
+    menu_panel.visible = false
+    _show_message("GRAPHICS: " + QUALITY_NAMES[graphics_mode])
 
 func _apply_graphics() -> void:
     var viewport := get_viewport()
-    viewport.msaa_3d = Viewport.MSAA_DISABLED if graphics_mode < 2 else Viewport.MSAA_2X
+    viewport.msaa_3d = Viewport.MSAA_DISABLED if graphics_mode < 2 else (Viewport.MSAA_2X if graphics_mode < 4 else Viewport.MSAA_4X)
     var world := get_node_or_null("ProceduralWorld")
     if world and world.has_method("set_graphics_quality"):
         world.set_graphics_quality(graphics_mode)
+
+func _save_settings() -> void:
+    var cfg := ConfigFile.new()
+    cfg.set_value("graphics", "quality", graphics_mode)
+    cfg.save("user://settings.cfg")
+
+func _load_settings() -> void:
+    var cfg := ConfigFile.new()
+    if cfg.load("user://settings.cfg") == OK:
+        graphics_mode = clampi(int(cfg.get_value("graphics", "quality", 1)), 0, 4)
 
 func _show_message(message: String) -> void:
     var notice := Label.new()
