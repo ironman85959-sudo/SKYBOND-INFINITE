@@ -14,9 +14,9 @@ https://polyhaven.com/a/rocky_ridge_puresky
 
 Download the **4K EXR** version and place it in this folder with this exact filename:
 
-`rocky_ridge_puresky_2k.exr`
+`rocky_ridge_puresky_4k.exr`
 
-Then it will be loaded automatically by the MAX preset. (The filename is retained for the current loader path; the 4K file can use the same name.) The Poly Haven asset page lists the 4K EXR at approximately 73.88 MB. This binary HDRI is not committed in this source update, so the procedural sky remains the fallback until the file is added.
+Then it will be loaded automatically by the MAX preset. The Poly Haven asset page lists the 4K EXR at approximately 73.88 MB. This binary HDRI is not committed in this source update, so the procedural sky remains the fallback until the file is added.
 
 ## Renderer note
 The project uses Godot GL Compatibility for Android. Native volumetric fog is not supported by that renderer, so this pack uses layered transparent cloud geometry with animated density shading instead. It is a volumetric-style cloud treatment, not true ray-marched volumetrics.
