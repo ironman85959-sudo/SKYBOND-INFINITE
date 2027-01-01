@@ -79,25 +79,42 @@ func _build_river() -> void:
     var shader := Shader.new()
     shader.code = """
 shader_type spatial;
-render_mode cull_disabled;
-uniform vec4 deep_water : source_color = vec4(0.012, 0.16, 0.27, 1.0);
-uniform vec4 shallow_water : source_color = vec4(0.07, 0.42, 0.53, 1.0);
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+uniform vec4 deep_water : source_color = vec4(0.008, 0.075, 0.15, 1.0);
+uniform vec4 shallow_water : source_color = vec4(0.035, 0.34, 0.43, 1.0);
+uniform vec4 foam_color : source_color = vec4(0.72, 0.91, 0.94, 1.0);
 uniform float detail_strength = 0.32;
+uniform float wave_scale = 1.0;
+uniform float flow_speed = 1.0;
 void vertex() {
-    float wave_a = sin(VERTEX.x * 0.32 + TIME * 1.15) * 0.10;
-    float wave_b = cos(VERTEX.z * 0.18 - TIME * 0.82) * 0.07;
-    VERTEX.y += (wave_a + wave_b) * detail_strength;
+    vec3 p = VERTEX;
+    float t = TIME * flow_speed;
+    float a = sin(p.x * 0.19 + p.z * 0.035 + t * 1.1);
+    float b = cos(p.x * 0.41 - p.z * 0.052 - t * 0.83);
+    float c = sin((p.x + p.z) * 0.72 + t * 1.65);
+    float h = (a * 0.16 + b * 0.075 + c * 0.022) * detail_strength * wave_scale;
+    VERTEX.y += h;
 }
 void fragment() {
     vec2 uv = UV;
-    float wave1 = sin(uv.x * 170.0 + TIME * 1.3);
-    float wave2 = cos(uv.y * 220.0 - TIME * 0.9);
-    float ripple = sin((uv.x + uv.y) * 390.0 + TIME * 2.0) * 0.5 + 0.5;
-    float bank = smoothstep(0.0, 0.16, uv.x) * (1.0 - smoothstep(0.84, 1.0, uv.x));
-    float variation = clamp(0.16 + ripple * 0.18 + (wave1 + wave2) * 0.035 + bank * 0.12, 0.0, 0.65);
-    ALBEDO = mix(deep_water.rgb, shallow_water.rgb, variation);
-    ROUGHNESS = mix(0.32, 0.10, detail_strength);
-    METALLIC = 0.34;
+    float t = TIME * flow_speed;
+    float long_wave = sin(uv.x * 42.0 + uv.y * 7.0 + t * 0.85);
+    float cross_wave = cos(uv.y * 115.0 - t * 1.35 + sin(uv.x * 25.0));
+    float micro_ripple = sin(uv.x * 310.0 + uv.y * 245.0 + t * 2.8);
+    float ripple = long_wave * 0.5 + cross_wave * 0.28 + micro_ripple * 0.12;
+    float bank = smoothstep(0.0, 0.19, uv.x) * (1.0 - smoothstep(0.81, 1.0, uv.x));
+    float depth_mix = clamp(0.2 + bank * 0.42 + ripple * 0.11, 0.0, 0.82);
+    vec3 water = mix(deep_water.rgb, shallow_water.rgb, depth_mix);
+    float foam = smoothstep(0.76, 0.96, micro_ripple + cross_wave * 0.22) * bank * 0.16;
+    ALBEDO = mix(water, foam_color.rgb, foam);
+    float slope_x = cos(uv.x * 42.0 + t) * 0.08 + sin(uv.y * 115.0 - t) * 0.035;
+    float slope_y = sin(uv.y * 115.0 - t) * 0.09 + cos(uv.x * 310.0 + t) * 0.025;
+    NORMAL = normalize(vec3(-slope_x * detail_strength, 1.0, -slope_y * detail_strength));
+    float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 4.0);
+    ROUGHNESS = mix(0.22, 0.075, clamp(detail_strength, 0.0, 1.0));
+    METALLIC = 0.22;
+    SPECULAR = 0.9;
+    EMISSION = shallow_water.rgb * (0.025 + fresnel * 0.08);
 }
 """
     river_material = ShaderMaterial.new()
