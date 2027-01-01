@@ -12,6 +12,8 @@ var cloud_nodes: Array[GeometryInstance3D] = []
 var max_pack: Node3D
 var world_environment: Environment
 var world_sky: Sky
+var hdri_request: HTTPRequest
+var hdri_download_started := false
 
 func _ready() -> void:
     _build_lighting()
@@ -84,23 +86,62 @@ func _build_lighting() -> void:
 func _apply_max_hdri() -> void:
     if world_sky == null:
         return
-    var hdri_path := "res://assets/max_graphics_pack/rocky_ridge_puresky_4k.exr"
-    if quality == 4 and ResourceLoader.exists(hdri_path):
-        var panorama := PanoramaSkyMaterial.new()
-        panorama.panorama = load(hdri_path)
-        world_sky.sky_material = panorama
-        world_sky.process_mode = Sky.PROCESS_MODE_REALTIME
-        if world_environment:
-            world_environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-            world_environment.ambient_light_energy = 1.0
+    if quality == 4:
+        _set_procedural_sky_fallback()
+        var cache_path := "user://max_graphics/rocky_ridge_puresky_4k.exr"
+        if FileAccess.file_exists(cache_path):
+            _load_hdri_bytes(FileAccess.get_file_as_bytes(cache_path))
+        elif not hdri_download_started:
+            _download_max_hdri()
     else:
-        var fallback := ProceduralSkyMaterial.new()
-        fallback.sky_top_color = Color(0.055, 0.19, 0.39)
-        fallback.sky_horizon_color = Color(0.72, 0.84, 0.95)
-        fallback.ground_bottom_color = Color(0.10, 0.15, 0.12)
-        fallback.ground_horizon_color = Color(0.48, 0.57, 0.61)
-        world_sky.sky_material = fallback
-        world_sky.process_mode = Sky.PROCESS_MODE_QUALITY
+        _set_procedural_sky_fallback()
+
+func _set_procedural_sky_fallback() -> void:
+    var fallback := ProceduralSkyMaterial.new()
+    fallback.sky_top_color = Color(0.055, 0.19, 0.39)
+    fallback.sky_horizon_color = Color(0.72, 0.84, 0.95)
+    fallback.ground_bottom_color = Color(0.10, 0.15, 0.12)
+    fallback.ground_horizon_color = Color(0.48, 0.57, 0.61)
+    world_sky.sky_material = fallback
+    world_sky.process_mode = Sky.PROCESS_MODE_QUALITY
+
+func _download_max_hdri() -> void:
+    hdri_download_started = true
+    hdri_request = HTTPRequest.new()
+    hdri_request.timeout = 90.0
+    hdri_request.body_size_limit = 120 * 1024 * 1024
+    add_child(hdri_request)
+    hdri_request.request_completed.connect(_on_hdri_download_completed, CONNECT_ONE_SHOT)
+    var url := "https://dl.polyhaven.org/file/ph-assets/HDRIs/exr/4k/rocky_ridge_puresky_4k.exr"
+    var err := hdri_request.request(url)
+    if err != OK:
+        hdri_download_started = false
+
+func _on_hdri_download_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+    hdri_download_started = false
+    if result != HTTPRequest.RESULT_SUCCESS or response_code != 200 or body.is_empty():
+        return
+    var directory_error := DirAccess.make_dir_recursive_absolute("user://max_graphics")
+    if directory_error != OK and directory_error != ERR_ALREADY_EXISTS:
+        return
+    var file := FileAccess.open("user://max_graphics/rocky_ridge_puresky_4k.exr", FileAccess.WRITE)
+    if file:
+        file.store_buffer(body)
+        file.close()
+    _load_hdri_bytes(body)
+
+func _load_hdri_bytes(bytes: PackedByteArray) -> void:
+    var image := Image.new()
+    var error := image.load_exr_from_buffer(bytes)
+    if error != OK:
+        return
+    var panorama := PanoramaSkyMaterial.new()
+    panorama.panorama = ImageTexture.create_from_image(image)
+    world_sky.sky_material = panorama
+    world_sky.process_mode = Sky.PROCESS_MODE_REALTIME
+    if world_environment:
+        world_environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+        world_environment.ambient_light_energy = 1.0
 
 func _build_river() -> void:
     var river := MeshInstance3D.new()
